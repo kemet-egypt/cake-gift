@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2b0820">
+<title>لوحة التحكم — هدية</title>
+<style>
+  :root{
+    --bg:#1b0d16; --card:#26131f; --card2:#311a28; --line:rgba(255,214,168,.16);
+    --gold:#f3c98b; --rose:#ff7fa8; --txt:#fbe9f0; --dim:#c9a8b8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(120% 90% at 50% -10%,#3a1526 0%,#1b0d16 55%,#120810 100%);
+    color:var(--txt); font-family:'Segoe UI',Tahoma,'Noto Naskh Arabic',Arial,sans-serif;
+    min-height:100vh; padding:18px 14px 60px; -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:640px;margin:0 auto}
+  header{text-align:center;margin:10px 0 22px}
+  header h1{font-size:22px;margin:0 0 6px;font-weight:700;color:var(--gold)}
+  header p{margin:0;color:var(--dim);font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .card h2{font-size:15px;margin:0 0 12px;color:var(--gold);font-weight:700;display:flex;align-items:center;gap:8px}
+  .card h2 span{font-size:12px;color:var(--dim);font-weight:400}
+  label{display:block;font-size:13px;color:var(--dim);margin:10px 0 6px}
+  input[type=text],textarea,select{
+    width:100%;background:var(--card2);border:1px solid var(--line);color:var(--txt);
+    border-radius:10px;padding:11px 12px;font-size:15px;font-family:inherit;outline:none;
+  }
+  input[type=text]:focus,textarea:focus,select:focus{border-color:var(--rose)}
+  textarea{resize:vertical;line-height:1.7}
+  .hint{font-size:11.5px;color:#9d7f8d;margin-top:5px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;
+    background:linear-gradient(135deg,#ff5f96,#f3c98b);color:#2b0b18;border:0;border-radius:12px;
+    padding:14px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;
+  }
+  .btn:disabled{opacity:.6;cursor:default}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt);font-weight:600;font-size:14px;padding:11px}
+  .row{display:flex;gap:10px;align-items:center}
+  .slots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .slot{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+  .slot .thumb{width:100%;aspect-ratio:4/5;border-radius:8px;object-fit:cover;background:#1a0c14;display:block}
+  .slot .num{font-size:11px;color:var(--dim);margin:6px 0 4px}
+  .slot label{margin:0;font-size:11px}
+  .slot input[type=file]{width:100%;font-size:10.5px;color:var(--dim);margin-top:6px}
+  .slot input[type=file]::file-selector-button{
+    background:var(--card);color:var(--gold);border:1px solid var(--line);border-radius:8px;
+    padding:6px 8px;font-size:11px;font-family:inherit;cursor:pointer;margin-inline-end:6px
+  }
+  .msg{border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:14px;display:none;line-height:1.6}
+  .msg.ok{display:block;background:rgba(80,200,140,.13);border:1px solid rgba(80,200,140,.4);color:#a9f0c6}
+  .msg.err{display:block;background:rgba(255,90,110,.12);border:1px solid rgba(255,90,110,.4);color:#ffb3c0}
+  .login{max-width:380px;margin:12vh auto 0}
+  .login h1{text-align:center;color:var(--gold);font-size:20px;margin-bottom:6px}
+  .login p{text-align:center;color:var(--dim);font-size:13px;margin:0 0 18px}
+  .site-link{display:block;text-align:center;font-size:13px;color:var(--rose);text-decoration:none;margin-top:14px}
+  .audio-wrap{margin-top:10px}
+  audio{width:100%;height:38px}
+  .saved{font-size:12px;color:var(--dim);text-align:center;margin-top:10px;min-height:16px}
+  .sticky{position:sticky;bottom:0;padding:10px 0 0;background:linear-gradient(to top,#120810 30%,rgba(18,8,16,0))}
+  .logout{background:none;border:0;color:var(--dim);font-size:12px;text-decoration:underline;cursor:pointer;font-family:inherit}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+(function(){
+  'use strict';
+  var app = document.getElementById('app');
+  var state = null;
+
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+    });
+  }
+
+  function renderLogin(msg){
+    app.innerHTML = ''
+      + '<div class="login">'
+      +   '<h1>لوحة التحكم</h1>'
+      +   '<p>اكتب الباسورد عشان تعدّل الموقع</p>'
+      +   '<div id="m"></div>'
+      +   '<div class="card">'
+      +     '<label>الباسورد</label>'
+      +     '<input type="text" id="pw" autocomplete="current-password" inputmode="text" style="-webkit-text-security:disc" placeholder="••••••••">'
+      +     '<div style="height:12px"></div>'
+      +     '<button class="btn" id="go">دخول</button>'
+      +   '</div>'
+      + '</div>';
+    var pw = document.getElementById('pw');
+    var btn = document.getElementById('go');
+    if (msg) showMsg('m', 'err', msg);
+    function submit(){
+      var v = pw.value.trim();
+      if (!v) return;
+      btn.disabled = true; btn.textContent = 'بيدخل…';
+      fetch('/admin/api/login', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({password:v})
+      }).then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+        .then(function(res){
+          if (res.ok && res.j.ok) { load(); return; }
+          btn.disabled = false; btn.textContent = 'دخول';
+          showMsg('m','err', res.j.error === 'too_many' ? 'محاولات كتير، استنى شوية وجرب تاني' : 'الباسورد غلط');
+        })
+        .catch(function(){ btn.disabled = false; btn.textContent='دخول'; showMsg('m','err','حصل خطأ في الاتصال، جرب تاني'); });
+    }
+    btn.addEventListener('click', submit);
+    pw.addEventListener('keydown', function(e){ if (e.key === 'Enter') submit(); });
+    pw.focus();
+  }
+
+  function showMsg(id, kind, text){
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.className = 'msg ' + kind;
+    el.textContent = text;
+  }
+
+  function slotHtml(i, url, cap){
+    return ''
+      + '<div class="slot">'
+      +   '<img class="thumb" id="th'+i+'" src="'+esc(url)+'" alt="">'
+      +   '<div class="num">صورة '+(i+1)+'</div>'
+      +   '<input type="file" accept="image/*" id="ph'+i+'" data-slot="'+i+'">'
+      +   (cap ? '<label style="margin-top:8px">تحت الصورة '+i+'</label><input type="text" id="cap'+i+'" value="'+esc(cap)+'">' : '')
+      + '</div>';
+  }
+
+  function renderEditor(cfg){
+    var slots = '';
+    for (var i = 0; i < 7; i++){
+      var cap = i < 4 ? cfg['caption'+(i+1)] : '';
+      slots += slotHtml(i + 1, cfg.photos[i], cap);
+    }
+    var finalOpts = '';
+    for (var k = 0; k < 7; k++){
+      finalOpts += '<option value="'+k+'"'+(Number(cfg.finalPhoto)===k?' selected':'')+'>صورة '+(k+1)+'</option>';
+    }
+    app.innerHTML = ''
+      + '<header>'
+      +   '<h1>لوحة التحكم</h1>'
+      +   '<p>أي حاجة تحفظها هنا بتظهر على الموقع فورًا</p>'
+      + '</header>'
+      + '<div class="msg" id="m"></div>'
+      + '<div class="card">'
+      +   '<h2>الأساسيات</h2>'
+      +   '<label>الاسم (اللي بيتكتب على الغلاف وفي آخر الصفحة)</label>'
+      +   '<input type="text" id="name" value="'+esc(cfg.name)+'">'
+      +   '<label>الكلمة اللي قبل الاسم في أول صفحة</label>'
+      +   '<input type="text" id="to" value="'+esc(cfg.to)+'">'
+      +   '<label>الاسم في شاشة الترحيب</label>'
+      +   '<input type="text" id="greetName" value="'+esc(cfg.greetName)+'">'
+      +   '<label>عنوان الغلاف</label>'
+      +   '<input type="text" id="coverTitle" value="'+esc(cfg.coverTitle)+'">'
+      +   '<div class="hint">استخدم | عشان تنزل سطر جديد. مثال: OUR|MEMORIES</div>'
+      + '</div>'
+      + '<div class="card">'
+      +   '<h2>الأغنية</h2>'
+      +   '<div class="audio-wrap"><audio id="songPreview" controls preload="metadata" src="'+esc(cfg.song)+'"></audio></div>'
+      +   '<label>تغيير الأغنية (mp3)</label>'
+      +   '<input type="file" accept="audio/*" id="song">'
+      +   '<div class="hint">أقصى حجم 25 ميجا</div>'
+      + '</div>'
+      + '<div class="card">'
+      +   '<h2>الصور <span>(7 صور)</span></h2>'
+      +   '<div class="slots">' + slots + '</div>'
+      +   '<div class="hint">لو مش رافع صورة، هتفضل صورة القالب. أي صورة بتحل محل الصورة اللي في نفس المكان.</div>'
+      +   '<label>الصورة الأخيرة (آخر المشهد)</label>'
+      +   '<select id="finalPhoto">'+finalOpts+'</select>'
+      + '</div>'
+      + '<div class="card">'
+      +   '<h2>الكلام</h2>'
+      +   '<label>الرسالة القصيرة (صفحة الرسالة)</label>'
+      +   '<textarea id="message" rows="3">'+esc(cfg.message)+'</textarea>'
+      +   '<label>التوقيع تحت الرسالة</label>'
+      +   '<input type="text" id="signature" value="'+esc(cfg.signature)+'">'
+      +   '<label>الخطاب (كل سطر = فقرة)</label>'
+      +   '<textarea id="letter" rows="7">'+esc((cfg.letter||[]).join('\n'))+'</textarea>'
+      +   '<label>الختام (اللي بيظهر في آخر الموقع)</label>'
+      +   '<input type="text" id="closing" value="'+esc(cfg.closing)+'">'
+      +   '<label>الأمنية (عند الشمع)</label>'
+      +   '<textarea id="wish" rows="3">'+esc(cfg.wish)+'</textarea>'
+      +   '<label>حقوق أو اسم تحت الموقع (اختياري)</label>'
+      +   '<input type="text" id="credits" value="'+esc(cfg.credits)+'">'
+      + '</div>'
+      + '<div class="sticky"><button class="btn" id="save">حفظ التغييرات</button></div>'
+      + '<div class="saved" id="saved"></div>'
+      + '<a class="site-link" href="/" target="_blank" rel="noopener">افتح الموقع ←</a>'
+      + '<div style="text-align:center;margin-top:18px"><button class="logout" id="out">خروج</button></div>';
+
+    // live preview of a newly picked photo
+    for (var s = 1; s <= 7; s++){
+      (function(n){
+        var input = document.getElementById('ph' + n);
+        var img = document.getElementById('th' + n);
+        if (!input || !img) return;
+        input.addEventListener('change', function(){
+          var f = input.files && input.files[0];
+          if (!f) return;
+          img.src = URL.createObjectURL(f);
+        });
+      })(s);
+    }
+    var songInput = document.getElementById('song');
+    songInput.addEventListener('change', function(){
+      var f = songInput.files && songInput.files[0];
+      if (f) document.getElementById('songPreview').src = URL.createObjectURL(f);
+    });
+
+    document.getElementById('save').addEventListener('click', save);
+    document.getElementById('out').addEventListener('click', function(){
+      fetch('/admin/api/logout', {method:'POST'}).then(function(){ renderLogin(); });
+    });
+  }
+
+  function val(id){ var el = document.getElementById(id); return el ? el.value : ''; }
+
+  function save(){
+    var btn = document.getElementById('save');
+    btn.disabled = true; btn.textContent = 'بيحفظ…';
+    document.getElementById('m').className = 'msg';
+    var fd = new FormData();
+    ['to','name','greetName','coverTitle','caption1','caption2','caption3','caption4','message','signature','letter','closing','wish','credits','finalPhoto'].forEach(function(k){
+      fd.append(k, val(k));
+    });
+    for (var i = 1; i <= 7; i++){
+      var el = document.getElementById('ph' + i);
+      if (el && el.files && el.files[0]) fd.append('photo' + i, el.files[0]);
+    }
+    var songEl = document.getElementById('song');
+    if (songEl.files && songEl.files[0]) fd.append('song', songEl.files[0]);
+
+    fetch('/admin/api/save', { method:'POST', body: fd })
+      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+      .then(function(res){
+        btn.disabled = false; btn.textContent = 'حفظ التغييرات';
+        if (!res.ok || !res.j.ok) {
+          if (r401(res)) { renderLogin('انتهت الجلسة، ادخل تاني'); return; }
+          showMsg('m','err','مش اتحفظ: ' + (res.j.error === 'too_big' ? 'الملف كبير أوي' : (res.j.detail || res.j.error || 'خطأ')));
+          return;
+        }
+        showMsg('m','ok','تم الحفظ ✓ التغييرات ظاهرة على الموقع دلوقتي');
+        document.getElementById('saved').textContent = 'آخر حفظ: ' + new Date().toLocaleTimeString('ar-EG');
+        if (res.j.problems && res.j.problems.length) {
+          showMsg('m','err','اتحفظ، بس في مشاكل: ' + res.j.problems.join(' — '));
+        }
+        state = res.j.config;
+        // refresh previews to the stored versions
+        for (var i = 0; i < 7; i++){
+          var img = document.getElementById('th' + (i+1));
+          if (img) img.src = res.j.config.photos[i];
+        }
+        var audio = document.getElementById('songPreview');
+        if (audio) audio.src = res.j.config.song;
+      })
+      .catch(function(){
+        btn.disabled = false; btn.textContent = 'حفظ التغييرات';
+        showMsg('m','err','حصل خطأ في الاتصال، جرب تاني');
+      });
+  }
+
+  function r401(res){ return res.j && res.j.error === 'auth'; }
+
+  function load(){
+    fetch('/admin/api/state', { headers:{'Cache-Control':'no-store'} })
+      .then(function(r){ if (r.status === 401) { renderLogin(); return null; } return r.json(); })
+      .then(function(j){ if (!j) return; state = j.config; renderEditor(j.config); })
+      .catch(function(){ renderLogin('مش قادر أوصل للسيرفر، جرب تاني'); });
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>
