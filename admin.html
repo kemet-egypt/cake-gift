@@ -41,16 +41,15 @@
   .btn:disabled{opacity:.6;cursor:default}
   .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt);font-weight:600;font-size:14px;padding:11px}
   .row{display:flex;gap:10px;align-items:center}
-  .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
-  .slot{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+  .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+  .slot{position:relative;display:block;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center;cursor:pointer}
   .slot .thumb{width:100%;aspect-ratio:4/5;border-radius:8px;object-fit:cover;background:#1a0c14;display:block}
-  .slot .num{font-size:11px;color:var(--dim);margin:6px 0 4px}
-  .slot label{margin:0;font-size:11px}
-  .slot input[type=file]{width:100%;font-size:10.5px;color:var(--dim);margin-top:6px}
-  .slot input[type=file]::file-selector-button{
-    background:var(--card);color:var(--gold);border:1px solid var(--line);border-radius:8px;
-    padding:6px 8px;font-size:11px;font-family:inherit;cursor:pointer;margin-inline-end:6px
-  }
+  .slot .num{font-size:11.5px;color:var(--dim);margin:6px 0 2px}
+  .slot .pick{font-size:11px;color:var(--gold)}
+  .slot input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+  .pick-file{position:relative;display:block;margin-top:8px;background:var(--card2);border:1px dashed var(--line);
+    border-radius:10px;padding:14px;text-align:center;color:var(--gold);font-size:13.5px;cursor:pointer}
+  .pick-file input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
   .msg{border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:14px;display:none;line-height:1.6}
   .msg.ok{display:block;background:rgba(80,200,140,.13);border:1px solid rgba(80,200,140,.4);color:#a9f0c6}
   .msg.err{display:block;background:rgba(255,90,110,.12);border:1px solid rgba(255,90,110,.4);color:#ffb3c0}
@@ -125,11 +124,12 @@
 
   function slotHtml(i, url){
     return ''
-      + '<div class="slot">'
+      + '<label class="slot">'
       +   '<img class="thumb" id="th'+i+'" src="'+esc(url)+'" alt="">'
       +   '<div class="num">صورة '+i+'</div>'
+      +   '<div class="pick">تغيير الصورة</div>'
       +   '<input type="file" accept="image/*" id="ph'+i+'" aria-label="صورة '+i+'">'
-      + '</div>';
+      + '</label>';
   }
 
   function renderEditor(cfg){
@@ -162,8 +162,8 @@
       + '<div class="card">'
       +   '<h2>الأغنية</h2>'
       +   '<div class="audio-wrap"><audio id="songPreview" controls preload="metadata" src="'+esc(cfg.song)+'"></audio></div>'
-      +   '<label>تغيير الأغنية (mp3)</label>'
-      +   '<input type="file" accept="audio/*" id="song" aria-label="تغيير الأغنية">'
+      +   '<label class="pick-file"><span>اختار ملف الأغنية (mp3)</span>'
+      +     '<input type="file" accept="audio/*" id="song" aria-label="تغيير الأغنية"></label>'
       +   '<div class="hint">أقصى حجم 25 ميجا</div>'
       + '</div>'
       + '<div class="card">'
