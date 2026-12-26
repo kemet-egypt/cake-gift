@@ -1,0 +1,15 @@
+# Keeps the free Render web service from spinning down while people are likely
+# to open the gift link. Free Render services sleep after 15 minutes without
+# traffic and then take about a minute to wake up.
+name: keep-warm
+on:
+  schedule:
+    # every 10 minutes, 05:00-21:59 UTC (07:00-23:59 in Egypt)
+    - cron: '*/10 5-21 * * *'
+  workflow_dispatch: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping the site
+        run: curl -sS -m 90 -o /dev/null -w 'status %{http_code}\n' https://cake-gift.onrender.com/healthz
