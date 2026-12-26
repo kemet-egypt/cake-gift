@@ -24,6 +24,7 @@ const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(24).toString('hex');
 const DATABASE_URL = process.env.DATABASE_URL || '';
+const DB_SCHEMA = /^[a-z_][a-z0-9_]{0,40}$/.test(process.env.DB_SCHEMA || '') ? process.env.DB_SCHEMA : 'public';
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
@@ -121,35 +122,36 @@ function pgStore() {
   return {
     kind: 'postgres',
     async init() {
-      await pool.query('CREATE TABLE IF NOT EXISTS cake_config (id integer PRIMARY KEY DEFAULT 1, data jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())');
-      await pool.query('CREATE TABLE IF NOT EXISTS cake_assets (key text PRIMARY KEY, mime text NOT NULL, bytes bytea NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())');
+      await pool.query('CREATE SCHEMA IF NOT EXISTS ' + DB_SCHEMA);
+      await pool.query('CREATE TABLE IF NOT EXISTS ' + DB_SCHEMA + '.cake_config (id integer PRIMARY KEY DEFAULT 1, data jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())');
+      await pool.query('CREATE TABLE IF NOT EXISTS ' + DB_SCHEMA + '.cake_assets (key text PRIMARY KEY, mime text NOT NULL, bytes bytea NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())');
     },
     async getConfig() {
-      const r = await pool.query('SELECT data FROM cake_config WHERE id = 1');
+      const r = await pool.query('SELECT data FROM ' + DB_SCHEMA + '.cake_config WHERE id = 1');
       if (!r.rows.length) return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
       return Object.assign({}, DEFAULT_CONFIG, r.rows[0].data);
     },
     async saveConfig(cfg) {
       await pool.query(
-        'INSERT INTO cake_config (id, data, updated_at) VALUES (1, $1, now()) ON CONFLICT (id) DO UPDATE SET data = $1, updated_at = now()',
+        'INSERT INTO ' + DB_SCHEMA + '.cake_config (id, data, updated_at) VALUES (1, $1, now()) ON CONFLICT (id) DO UPDATE SET data = $1, updated_at = now()',
         [JSON.stringify(cfg)]
       );
     },
     async getAsset(key) {
-      const r = await pool.query('SELECT mime, bytes, updated_at FROM cake_assets WHERE key = $1', [key]);
+      const r = await pool.query('SELECT mime, bytes, updated_at FROM ' + DB_SCHEMA + '.cake_assets WHERE key = $1', [key]);
       if (!r.rows.length) return null;
       return { mime: r.rows[0].mime, bytes: r.rows[0].bytes, version: new Date(r.rows[0].updated_at).getTime() };
     },
     async putAsset(key, mime, bytes) {
       const version = Date.now();
       await pool.query(
-        'INSERT INTO cake_assets (key, mime, bytes, updated_at) VALUES ($1, $2, $3, now()) ON CONFLICT (key) DO UPDATE SET mime = $2, bytes = $3, updated_at = now()',
+        'INSERT INTO ' + DB_SCHEMA + '.cake_assets (key, mime, bytes, updated_at) VALUES ($1, $2, $3, now()) ON CONFLICT (key) DO UPDATE SET mime = $2, bytes = $3, updated_at = now()',
         [key, mime, bytes]
       );
       return version;
     },
     async assetVersions() {
-      const r = await pool.query('SELECT key, updated_at FROM cake_assets');
+      const r = await pool.query('SELECT key, updated_at FROM ' + DB_SCHEMA + '.cake_assets');
       const out = {};
       for (const row of r.rows) out[row.key] = new Date(row.updated_at).getTime();
       return out;
